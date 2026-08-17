@@ -6,11 +6,11 @@ Status: implemented
 
 ## 问题
 
-桌面壳（`apps/desktop`）打包 harness 的方式是：用 `pnpm deploy --legacy --prod --config.auto-install-peers=false` 部署 `@deepseek-ai/dsh` 的闭包，再把它拷进 `resources/harness`。这个闭包在三处不完整：peer 依赖不会被自动安装；被 `link:` override 的工作区包（`@deepseek-ai/cosmokit`、`@deepseek-ai/schemastery`）会被物化成指回构建检出目录的软链接；legacy deploy 还会把一部分直接依赖（bundle 与 shell 包）落在源目录而不是目标目录。结果是打包应用里的受监管 `dsh web` 子进程因 `ERR_MODULE_NOT_FOUND`（先是 `@deepseek-ai/cordis-plugin-group`）崩溃，永远停在连接页。README 里只说该闭包「靠真实安装验证」，没有门禁，于是这次遗漏在无人察觉的情况下随版本发布。
+桌面壳（`apps/desktop`）打包 harness 的方式是：用 `pnpm deploy --legacy --prod --ignore-scripts --config.auto-install-peers=false` 部署 `@deepseek-ai/dsh` 的闭包，再把它拷进 `resources/harness`。这个闭包在三处不完整：peer 依赖不会被自动安装；被 `link:` override 的工作区包（`@deepseek-ai/cosmokit`、`@deepseek-ai/schemastery`）会被物化成指回构建检出目录的软链接；legacy deploy 还会把一部分直接依赖（bundle 与 shell 包）落在源目录而不是目标目录。deploy 不得执行工作区生命周期脚本：其生产依赖布局不含仅供开发的 `lefthook`，而根 `postinstall` 会导入它。结果是打包应用里的受监管 `dsh web` 子进程因 `ERR_MODULE_NOT_FOUND`（先是 `@deepseek-ai/cordis-plugin-group`）崩溃，永远停在连接页。README 里只说该闭包「靠真实安装验证」，没有门禁，于是这次遗漏在无人察觉的情况下随版本发布。
 
 ## 决策
 
-`apps/cli`（`@deepseek-ai/dsh`）是桌面端的 deploy 根；其 `dependencies` 现在列出依赖图中每一个非可选 workspace peer，镜像 Python SDK 的 `dsh-jsonrpc-agent-pkg` 叶子清单。`apps/desktop/scripts/prepare-runtime.mjs` 移植了 `scripts/build-exe-for-python-sdk.ts` 已经具备的两步后处理：`restoreLegacyHoists` 把 legacy deploy 漏掉的每个直接依赖从 `apps/cli/node_modules` 拷回，并去掉其包内 `node_modules`；`materializeStagedLinks` 把剩下的每个软链接替换成解引用后的文件副本，并删除 `.bin` 垫片。`scripts/verify-runtime-closure.ts` 默认同时校验两个 deploy 根（`python/sdk-runtime` 与 `apps/cli`），于是漏掉一个 peer 会让 `pnpm run hygiene` 失败，而不是等到首次安装才暴露。
+`apps/cli`（`@deepseek-ai/dsh`）是桌面端的 deploy 根；其 `dependencies` 现在列出依赖图中每一个非可选 workspace peer，镜像 Python SDK 的 `dsh-jsonrpc-agent-pkg` 叶子清单。`apps/desktop/scripts/prepare-runtime.mjs` 以 `--ignore-scripts` 运行生产部署，再移植 `scripts/build-exe-for-python-sdk.ts` 已经具备的两步后处理：`restoreLegacyHoists` 把 legacy deploy 漏掉的每个直接依赖从 `apps/cli/node_modules` 拷回，并去掉其包内 `node_modules`；`materializeStagedLinks` 把剩下的每个软链接替换成解引用后的文件副本，并删除 `.bin` 垫片。`scripts/verify-runtime-closure.ts` 默认同时校验两个 deploy 根（`python/sdk-runtime` 与 `apps/cli`），于是漏掉一个 peer 会让 `pnpm run hygiene` 失败，而不是等到首次安装才暴露。
 
 ## 备选方案
 
@@ -24,4 +24,4 @@ Status: implemented
 
 ## 影响
 
-桌面安装器内置的 harness 能到达就绪（`dsh web: http://127.0.0.1:<port>`），已通过运行 `prepare-runtime.mjs` 并用内置 Node 启动分阶段闭包验证。给运行时图新增一个 workspace peer 而不写进 `apps/cli`，现在会让 `verify-runtime-closure` 失败；两步后处理让打包载荷无软链接且保持单一 Cordis 实例。deploy 仍只走 `--legacy`；若 `build-exe-for-python-sdk.ts` 的 deploy 旗标将来变化，restore 与 materialize 两步必须与之同步。
+桌面安装器内置的 harness 能到达就绪（`dsh web: http://127.0.0.1:<port>`），已通过运行 `prepare-runtime.mjs` 并用内置 Node 启动分阶段闭包验证。给运行时图新增一个 workspace peer 而不写进 `apps/cli`，现在会让 `verify-runtime-closure` 失败；两步后处理让打包载荷无软链接且保持单一 Cordis 实例。deploy 仍只走 `--legacy`，且不会执行工作区生命周期脚本；若 `build-exe-for-python-sdk.ts` 的 deploy 旗标将来变化，restore 与 materialize 两步必须与之同步。

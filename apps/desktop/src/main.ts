@@ -238,7 +238,7 @@ function resolveAppIcon(): string | undefined {
   const candidates = app.isPackaged
     ? [join(process.resourcesPath, 'desktop-resources', 'icon.png')]
     : [join(app.getAppPath(), 'build', 'icon.png'), join(app.getAppPath(), 'resources', 'icon.png')]
-  return candidates.find((candidate) => existsSync(candidate))
+  return candidates.find(candidate => existsSync(candidate))
 }
 
 /** Load the tray glyph: macOS template PNG, Windows branded icon, empty fallback. */
@@ -476,7 +476,7 @@ function createLoginItemController(): LoginItemController {
     },
     setEnabled(enabled) {
       if (isDarwin) {
-        app.setLoginItemSettings({ openAtLogin: enabled, openAsHidden: enabled })
+        app.setLoginItemSettings({ openAtLogin: enabled })
       } else {
         app.setLoginItemSettings({ openAtLogin: enabled, path: process.execPath, args: [HIDDEN_LAUNCH_ARG] })
       }
@@ -565,7 +565,7 @@ function registerUpdaterIpc(): void {
   })
 }
 
-async function boot(): Promise<void> {
+function boot(): void {
   app.setAppUserModelId('com.deepseek.dsh-desktop')
   preferencesStore = createPreferencesStore(join(app.getPath('userData'), 'preferences.json'))
   const prefs = preferencesStore.read()
@@ -634,7 +634,7 @@ async function boot(): Promise<void> {
   }
   lifecycle = createDesktopLifecycle({
     getWindow: () => mainWindow ?? undefined,
-    createWindow: async () => createWindow(),
+    createWindow: () => Promise.resolve(createWindow()),
     disposeHost: async () => { await sup.stop() },
     quit: releaseAppQuit,
     reportError: (error) => { console.error('desktop shutdown failed:', error) },

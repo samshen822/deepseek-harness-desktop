@@ -83,7 +83,7 @@ function deployHarness() {
   rmSync(join(VENDOR_DIR, 'harness'), { recursive: true, force: true })
   run('pnpm', [
     '--filter', '@deepseek-ai/dsh', 'deploy',
-    '--legacy', '--prod',
+    '--legacy', '--prod', '--ignore-scripts',
     '--config.node-linker=hoisted',
     '--config.auto-install-peers=false',
     '--config.link-workspace-packages=true',

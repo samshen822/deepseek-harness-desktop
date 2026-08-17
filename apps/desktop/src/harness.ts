@@ -183,14 +183,18 @@ export class HarnessSupervisor extends EventEmitter<HarnessSupervisorEvents> {
     this.child = spawn(this.command, [...this.args], { stdio: ['ignore', 'pipe', 'pipe'] })
     this.child.stdout?.setEncoding('utf8')
     this.child.stderr?.setEncoding('utf8')
-    this.child.stdout?.on('data', (chunk: string) => this.onStdout(chunk))
+    this.child.stdout?.on('data', (chunk: string) => {
+      this.onStdout(chunk)
+    })
     this.child.stderr?.on('data', (chunk: string) => {
       this.logStream.write(`[stderr] ${chunk}`)
     })
     this.child.on('error', (error: Error) => {
       this.logStream.write(`[spawn error] ${error.message}\n`)
     })
-    this.child.on('exit', (code, signal) => this.onExit(code, signal))
+    this.child.on('exit', (code, signal) => {
+      this.onExit(code, signal)
+    })
   }
 
   private onStdout(chunk: string): void {

@@ -313,6 +313,29 @@ describe('dsh-tool-subagent', () => {
     expect(text(result)).toBe('late but fine')
   })
 
+  it('rejects a duplicate waiting tool name without rolling back its later provider registration', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(SubagentRuntime)
+    await ctx.plugin(tool, { provider: 'late', toolName: 'subagent' })
+
+    let failure: unknown
+    try {
+      await ctx.plugin(tool, { provider: 'late', toolName: 'subagent' })
+    } catch (error: unknown) {
+      failure = error
+    }
+    expect(String(failure)).toContain(
+      'tool-subagent: toolName "subagent" is already reserved by another loaded instance',
+    )
+
+    await mock.mountScriptedProvider(ctx, { name: 'late', reply: 'provider survived' })
+    expect(ctx.subagents.getProvider('late')).toBeDefined()
+    expect(ctx.tools.schemas().filter(schema => schema.name === 'subagent')).toHaveLength(1)
+    expect(text(await callSubagent(ctx, { description: 'd', prompt: 'p' }))).toBe('provider survived')
+  })
+
   it('keeps continuable guidance empty while its provider is absent', async () => {
     const ctx = new Context()
     await ctx.plugin(SystemPrompt)
