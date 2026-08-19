@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-08-14-desktop-deploy-closure-complete.md
-2026-08-14-desktop-deploy-closure-complete.md: 82f093b26d74da475cd77e1a7366bbd360c0c544
-2026-08-14-desktop-deploy-closure-complete.zh.md: 6b99660e11b05cf2aab815d5f2fae7675fe55cd4
+2026-08-14-desktop-deploy-closure-complete.md: 1ad699801d0e014f93a056416f0dbfe3de726270
+2026-08-14-desktop-deploy-closure-complete.zh.md: 1a6e65b13c5a8da9b1a0fdd369fc39cf164ef125

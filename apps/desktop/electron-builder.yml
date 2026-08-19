@@ -35,10 +35,8 @@ mac:
   icon: build/icon.png
   category: public.app-category.developer-tools
   hardenedRuntime: true
-  # The Developer ID Application identity signs the distribution build; the
-  # same identity is notarized via `notarytool` (credentials come from the
-  # release workflow's environment).
-  identity: "Junwei Zhang (7HP3X3977Y)"
+  # The release workflow imports its single Developer ID Application identity
+  # into an isolated default keychain for electron-builder to select.
   notarize: true
   # `dmg` stays the one-click manual installer; `zip` is the artifact
   # electron-updater downloads for in-app updates (macOS silent replace).

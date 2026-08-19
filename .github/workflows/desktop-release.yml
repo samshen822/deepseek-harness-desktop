@@ -66,8 +66,8 @@ jobs:
         run: pnpm run build
 
       # Import the Developer ID Application .p12 into a scratch keychain and
-      # let codesign read the private key without prompting; electron-builder
-      # resolves `mac.identity` against this default keychain.
+      # let codesign read the private key without prompting. The keychain holds
+      # only this distribution identity, which electron-builder selects automatically.
       - name: Import signing certificate
         env:
           MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}

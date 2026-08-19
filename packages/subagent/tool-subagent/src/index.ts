@@ -25,6 +25,30 @@ export const inject = ['tools', 'subagents', 'systemPrompt']
 /** Prompt order after bounded delegation policy and before child reporting. */
 const SUBAGENT_SECTION_ORDER = 116.5
 
+/** Model-facing names reserved by live tool-subagent plugin fibers per application. */
+const reservedToolNames = new WeakMap<Context, Set<string>>()
+
+/**
+ * Reserve a tool name before a provider is available, so delayed provider
+ * registration cannot fail after publishing the provider.
+ */
+function reserveToolName(ctx: Context, toolName: string): void {
+  ctx.effect(() => {
+    const root = ctx.root
+    const names = reservedToolNames.get(root)
+    if (names?.has(toolName)) {
+      throw new Error(`tool-subagent: toolName "${toolName}" is already reserved by another loaded instance`)
+    }
+    const reserved = names ?? new Set<string>()
+    reserved.add(toolName)
+    reservedToolNames.set(root, reserved)
+    return () => {
+      reserved.delete(toolName)
+      if (reserved.size === 0) reservedToolNames.delete(root)
+    }
+  }, 'tool-subagent.reserveToolName()')
+}
+
 /** Config: which registered provider this tool delegates to, plus child defaults. */
 export interface Config {
   /** The `ctx.subagents` provider name to start runs on (e.g. `spawn`, `acp`). */
@@ -275,6 +299,7 @@ export function apply(ctx: Context, config: Config): void {
   const backgroundEnabled = config.enableRunInBackground !== false
   const continuable = (config.backgroundMode ?? 'one-shot') === 'continuable'
   const toolName = config.toolName ?? 'subagent'
+  reserveToolName(ctx, toolName)
   // Mirror provider lifecycle because sibling load order and HMR replacement
   // can change provider availability while this fiber remains active.
   let disposeTool: (() => void) | undefined
@@ -432,11 +457,6 @@ export function apply(ctx: Context, config: Config): void {
   }
 
   // Register listeners before checking presence so no synchronous change is missed.
-  // TODO(subagent-dup-toolname): two waiting one-shot fibers configured with the
-  // same toolName collide when their provider appears, and the duplicate-name
-  // throw rolls back the provider registration. Continuable instances reserve
-  // their prompt-section name during apply() and fail earlier. Add an intent
-  // registry if the late one-shot collision occurs in a shipped composition.
   ctx.on('subagent/provider-added', (provider) => {
     if (provider.name === config.provider && disposeTool === undefined) mount(provider)
   })
